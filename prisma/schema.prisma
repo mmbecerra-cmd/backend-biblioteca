@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Rol {
+  id          Int      @id @default(autoincrement())
+  nombre      String   @unique
+  descripcion String?
+
+  usuarios Usuario[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Usuario {
+  id                Int      @id @default(autoincrement())
+  nombre            String
+  apellido          String
+  correo            String   @unique
+  telefono          String?
+  direccion         String?
+  numeroDocumento   String   @unique
+  estado            Boolean  @default(true)
+
+  rolId Int
+  rol   Rol @relation(fields: [rolId], references: [id])
+
+  prestamos Prestamo[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Categoria {
+  id          Int      @id @default(autoincrement())
+  nombre      String   @unique
+  descripcion String?
+
+  libros Libro[]
+}
+
+model Autor {
+  id             Int      @id @default(autoincrement())
+  nombre         String
+  apellido       String
+  nacionalidad   String?
+
+  libros Libro[]
+}
+
+model Editorial {
+  id      Int    @id @default(autoincrement())
+  nombre  String
+  pais    String?
+
+  libros Libro[]
+}
+
+model Libro {
+  id               Int      @id @default(autoincrement())
+  titulo           String
+  isbn             String   @unique
+  anioPublicacion  Int
+  descripcion      String?
+
+  categoriaId Int
+  categoria Categoria @relation(fields: [categoriaId], references: [id])
+
+  autorId Int
+  autor Autor @relation(fields: [autorId], references: [id])
+
+  editorialId Int
+  editorial Editorial @relation(fields: [editorialId], references: [id])
+
+  prestamos Prestamo[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Prestamo {
+  id Int @id @default(autoincrement())
+
+  usuarioId Int
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  libroId Int
+  libro Libro @relation(fields: [libroId], references: [id])
+
+  fechaPrestamo DateTime @default(now())
+  fechaLimite DateTime
+  fechaDevolucion DateTime?
+
+  costo Float @default(0)
+
+  multa Multa?
+
+  createdAt DateTime @default(now())
+}
+
+model Multa {
+  id Int @id @default(autoincrement())
+
+  prestamoId Int @unique
+  prestamo Prestamo @relation(fields: [prestamoId], references: [id])
+
+  valor Float
+  motivo String
+  pagada Boolean @default(false)
+
+  createdAt DateTime @default(now())
+}
