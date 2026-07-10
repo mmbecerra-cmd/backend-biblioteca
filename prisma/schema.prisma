@@ -20,12 +20,20 @@ model Rol {
 
 model Usuario {
   id                Int      @id @default(autoincrement())
+
   nombre            String
   apellido          String
+
   correo            String   @unique
+
+  password          String?
+
   telefono          String?
+
   direccion         String?
+
   numeroDocumento   String   @unique
+
   estado            Boolean  @default(true)
 
   rolId Int

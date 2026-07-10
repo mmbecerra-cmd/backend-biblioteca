@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsuariosService {
@@ -13,37 +14,52 @@ export class UsuariosService {
     });
 
     if (!rolExiste) {
-      throw new NotFoundException('El rol no existe. Primero crea un rol.');
+      throw new NotFoundException(
+        'El rol no existe. Primero crea un rol.',
+      );
     }
+
+    const password = await bcrypt.hash(dto.password, 10);
 
     return this.prisma.usuario.create({
       data: {
         nombre: dto.nombre,
         apellido: dto.apellido,
         correo: dto.correo,
+        password,
         telefono: dto.telefono,
         direccion: dto.direccion,
         numeroDocumento: dto.numeroDocumento,
         rolId: Number(dto.rolId),
       },
-      include: { rol: true },
+      include: {
+        rol: true,
+      },
     });
   }
 
   findAll() {
     return this.prisma.usuario.findMany({
-      include: { rol: true },
-      orderBy: { id: 'asc' },
+      include: {
+        rol: true,
+      },
+      orderBy: {
+        id: 'asc',
+      },
     });
   }
 
   async findOne(id: number) {
     const usuario = await this.prisma.usuario.findUnique({
       where: { id },
-      include: { rol: true },
+      include: {
+        rol: true,
+      },
     });
 
-    if (!usuario) throw new NotFoundException('Usuario no encontrado');
+    if (!usuario) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
 
     return usuario;
   }
@@ -51,13 +67,27 @@ export class UsuariosService {
   async update(id: number, dto: UpdateUsuarioDto) {
     await this.findOne(id);
 
+    let password: string | undefined = undefined;
+
+    if ((dto as any).password) {
+      password = await bcrypt.hash((dto as any).password, 10);
+    }
+
     return this.prisma.usuario.update({
       where: { id },
       data: {
-        ...dto,
+        nombre: dto.nombre,
+        apellido: dto.apellido,
+        correo: dto.correo,
+        telefono: dto.telefono,
+        direccion: dto.direccion,
+        numeroDocumento: dto.numeroDocumento,
         rolId: dto.rolId ? Number(dto.rolId) : undefined,
+        ...(password && { password }),
       },
-      include: { rol: true },
+      include: {
+        rol: true,
+      },
     });
   }
 
@@ -66,7 +96,20 @@ export class UsuariosService {
 
     return this.prisma.usuario.update({
       where: { id },
-      data: { estado: false },
+      data: {
+        estado: false,
+      },
+    });
+  }
+
+  async findByCorreo(correo: string) {
+    return this.prisma.usuario.findUnique({
+      where: {
+        correo,
+      },
+      include: {
+        rol: true,
+      },
     });
   }
 }
